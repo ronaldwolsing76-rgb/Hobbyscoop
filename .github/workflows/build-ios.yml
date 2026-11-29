@@ -52,7 +52,7 @@ jobs:
           EXPO_NO_TELEMETRY: 1
           CI: 1
 
-           - name: IPA-bestand maken
+      - name: IPA-bestand maken
         run: |
           echo "Zoeken naar gebouwde Hobbyscoop-app..."
           find build -maxdepth 4 -type d -name "*.app" -print
