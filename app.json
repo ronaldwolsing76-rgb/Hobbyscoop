@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Hobbyscoop",
+    "slug": "Hobbyscoop",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/hobbyscoop_icon.png",
+    "scheme": "pi2nos",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "nl.hobbyscoop.app",
+      "icon": "./assets/images/hobbyscoop_icon.png"
+    },
+    "android": {
+      "package": "nl.hobbyscoop.app",     
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "72f6e639-2ec8-434f-b6e9-42f6407d676d"
+      }
+    }
+  }
+}
