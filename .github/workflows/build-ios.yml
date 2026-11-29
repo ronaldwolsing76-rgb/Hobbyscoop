@@ -1,0 +1,98 @@
+name: Build Hobbyscoop IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Hobbyscoop-code ophalen
+        uses: actions/checkout@v4
+
+      - name: Node.js installeren
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Projectafhankelijkheden installeren
+        run: npm ci
+
+      - name: Expo iOS-project genereren
+        run: npx expo prebuild --platform ios --clean --no-install
+        env:
+          EXPO_NO_TELEMETRY: 1
+          CI: 1
+
+      - name: CocoaPods installeren
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: Beschikbare Xcode-informatie tonen
+        run: |
+          xcodebuild -version
+          echo "Workspaces:"
+          find ios -maxdepth 2 -name "*.xcworkspace" -print
+          echo "Schemes:"
+          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" -print -quit)
+          xcodebuild -list -workspace "$WORKSPACE"
+
+      - name: Hobbyscoop zonder ondertekening bouwen
+        run: |
+          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" -print -quit)
+
+          if [ -z "$WORKSPACE" ]; then
+            echo "Geen Xcode-workspace gevonden."
+            exit 1
+          fi
+
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
+
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: IPA-bestand maken
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos \
+            -maxdepth 1 -name "*.app" -print -quit)
+
+          if [ -z "$APP_PATH" ]; then
+            echo "Geen gebouwde iOS-app gevonden."
+            exit 1
+          fi
+
+          echo "Gevonden app: $APP_PATH"
+
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/Hobbyscoop.app
+
+          cd build/ipa
+          zip -qr Hobbyscoop-unsigned.ipa Payload
+
+          test -f Hobbyscoop-unsigned.ipa
+          ls -lh Hobbyscoop-unsigned.ipa
+
+      - name: Hobbyscoop IPA beschikbaar maken
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hobbyscoop-unsigned-IPA
+          path: build/ipa/Hobbyscoop-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
