@@ -42,40 +42,25 @@ jobs:
           WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" -print -quit)
           xcodebuild -list -workspace "$WORKSPACE"
 
-      - name: Hobbyscoop zonder ondertekening bouwen
+            - name: Hobbyscoop met Expo bouwen
         run: |
-          WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" -print -quit)
+          npx expo run:ios \
+            --configuration Release \
+            --device generic \
+            --output ./build
+        env:
+          EXPO_NO_TELEMETRY: 1
+          CI: 1
 
-          if [ -z "$WORKSPACE" ]; then
-            echo "Geen Xcode-workspace gevonden."
-            exit 1
-          fi
-
-          SCHEME="Hobbyscoop"
-
-
-          echo "Workspace: $WORKSPACE"
-          echo "Scheme: $SCHEME"
-
-          xcodebuild \
-            -workspace "$WORKSPACE" \
-            -scheme "$SCHEME" \
-            -configuration Debug \
-            -sdk iphoneos \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath "$PWD/build/DerivedData" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
-
-      - name: IPA-bestand maken
+           - name: IPA-bestand maken
         run: |
-          APP_PATH=$(find build/DerivedData/Build/Products/Debug-iphoneos \
-            -maxdepth 1 -name "*.app" -print -quit)
+          echo "Zoeken naar gebouwde Hobbyscoop-app..."
+          find build -maxdepth 4 -type d -name "*.app" -print
+
+          APP_PATH=$(find build -maxdepth 4 -type d -name "*.app" -print -quit)
 
           if [ -z "$APP_PATH" ]; then
-            echo "Geen gebouwde iOS-app gevonden."
+            echo "Geen gebouwde iOS .app gevonden."
             exit 1
           fi
 
