@@ -11,6 +11,11 @@ jobs:
     runs-on: macos-15-intel
 
     steps:
+      - name: Xcode 26.2 selecteren
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+          swift --version
       - name: Hobbyscoop-code ophalen
         uses: actions/checkout@v4
 
