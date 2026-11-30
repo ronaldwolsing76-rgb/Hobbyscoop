@@ -27,6 +27,46 @@ jobs:
 
       - name: Projectafhankelijkheden installeren
         run: npm ci
+      - name: ExpoModulesJSI aanpassen voor Swift 6.2
+        run: |
+          FILE="node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift")
+          text = path.read_text()
+
+          old = """    // The isolated closure below runs synchronously on this thread.
+              nonisolated(unsafe) let slot = buffer.baseAddress!
+              expo.emplaceUndefined(slot)"""
+
+          new = """    let slot = buffer.baseAddress!
+              // Pass the address as a plain integer so the isolated closure doesn't capture a non-Sendable pointer.
+              // The isolated closure below runs synchronously on this thread.
+              let slotAddress = UInt(bitPattern: slot)
+              expo.emplaceUndefined(slot)"""
+
+          if old not in text:
+              raise SystemExit("Verwachte Swift-code niet gevonden; patch niet toegepast.")
+
+          text = text.replace(old, new, 1)
+
+          old_encode = """      try JavaScriptActor.assumeIsolated {
+                  try encode(JavaScriptValue.Slot(slot), runtime)
+                }"""
+
+          new_encode = """      try JavaScriptActor.assumeIsolated {
+                  let slot = UnsafeMutablePointer<facebook.jsi.Value>(bitPattern: slotAddress)!
+                  try encode(JavaScriptValue.Slot(slot), runtime)
+                }"""
+
+          if old_encode not in text:
+              raise SystemExit("Verwachte encode-code niet gevonden; patch niet toegepast.")
+
+          path.write_text(text.replace(old_encode, new_encode, 1))
+          print("ExpoModulesJSI Swift 6.2-patch toegepast.")
+          PY
 
       - name: Expo iOS-project genereren
         run: npx expo prebuild --platform ios --clean --no-install
