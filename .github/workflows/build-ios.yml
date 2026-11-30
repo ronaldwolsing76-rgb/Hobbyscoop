@@ -82,3 +82,12 @@ jobs:
           path: build/ipa/Hobbyscoop-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Xcode-log beschikbaar maken
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hobbyscoop-Xcode-log
+          path: .expo/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 14
