@@ -42,7 +42,7 @@ jobs:
           WORKSPACE=$(find ios -maxdepth 2 -name "*.xcworkspace" -print -quit)
           xcodebuild -list -workspace "$WORKSPACE"
 
-            - name: Hobbyscoop met Expo bouwen
+      - name: Hobbyscoop met Expo bouwen
         run: |
           npx expo run:ios \
             --configuration Release \
